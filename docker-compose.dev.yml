@@ -1,0 +1,16 @@
+services:
+  postgres: 
+    image: postgres:16-alpine
+    container_name: satudata-postgres-dev
+    restart: unless-stopped 
+    environment:
+      POSTGRES_USER: satudata_user
+      POSTGRES_PASSWORD: satudata_pass
+      POSTGRES_DB: satudata_db
+    ports:
+      - "5232:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
