@@ -1,0 +1,273 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Role {
+  id          Int     @id @default(autoincrement())
+  roleKey     String  @unique
+  name        String
+  description String?
+
+  accessibleMenus Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users User[]
+}
+
+model User {
+  id Int @id @default(autoincrement())
+
+  roleId Int
+
+  username String @unique
+  email    String @unique
+
+  passwordHash String
+
+  instansi String?
+  phone    String?
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  role Role @relation(fields: [roleId], references: [id])
+
+  activityLogs ActivityLog[]
+
+  validations DatasetValidation[]
+}
+
+model ActivityLog {
+  id BigInt @id @default(autoincrement())
+
+  userId Int
+
+  action String
+
+  entityName String
+
+  entityId BigInt?
+
+  description String?
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model ProdusenData {
+  id Int @id @default(autoincrement())
+
+  kodeOpd String @unique
+
+  singkatan String
+
+  namaLengkap String
+
+  kepalaInstansi String?
+
+  alamat String?
+
+  email String?
+
+  telepon String?
+
+  datasets Dataset[]
+}
+
+model Kecamatan {
+  id Int @id @default(autoincrement())
+
+  kodeKecamatan String?
+
+  namaKecamatan String
+
+  luas Decimal?
+
+  jumlahPenduduk Int?
+}
+
+model Kategori {
+  id Int @id @default(autoincrement())
+
+  nama String
+
+  slug String @unique
+
+  warna String?
+
+  keterangan String?
+
+  datasets Dataset[]
+}
+
+model FormMaster {
+  id Int @id @default(autoincrement())
+
+  nama String
+
+  deskripsi String?
+
+  createdAt DateTime @default(now())
+
+  variables FormVariable[]
+
+  datasets Dataset[]
+}
+
+model FormVariable {
+  id Int @id @default(autoincrement())
+
+  formId Int
+
+  nama String
+
+  tipeData String
+
+  satuan String?
+
+  urutan Int?
+
+  form FormMaster @relation(fields: [formId], references: [id])
+
+  values DatasetValue[]
+}
+
+model Dataset {
+  id BigInt @id @default(autoincrement())
+
+  formId Int
+
+  kategoriId Int
+
+  produsenId Int
+
+  judul String
+
+  deskripsi String?
+
+  tahunPelaporan Int
+
+  sumberData String?
+
+  status DatasetStatus @default(DRAFT)
+
+  isPublic Boolean @default(false)
+
+  submittedAt DateTime?
+
+  approvedAt DateTime?
+
+  publishedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  form FormMaster @relation(fields: [formId], references: [id])
+
+  kategori Kategori @relation(fields: [kategoriId], references: [id])
+
+  produsen ProdusenData @relation(fields: [produsenId], references: [id])
+
+  values DatasetValue[]
+
+  validations DatasetValidation[]
+
+  metadata DatasetMetadata?
+
+  files DatasetFile[]
+}
+
+enum DatasetStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  PUBLISHED
+  REJECTED
+}
+
+model DatasetValue {
+  id BigInt @id @default(autoincrement())
+
+  datasetId BigInt
+
+  variableId Int
+
+  nilai String
+
+  dataset Dataset @relation(fields: [datasetId], references: [id])
+
+  variable FormVariable @relation(fields: [variableId], references: [id])
+}
+
+model DatasetValidation {
+  id BigInt @id @default(autoincrement())
+
+  datasetId BigInt
+
+  validatorId Int
+
+  status ValidationStatus
+
+  catatan String?
+
+  validatedAt DateTime?
+
+  dataset Dataset @relation(fields: [datasetId], references: [id])
+
+  validator User @relation(fields: [validatorId], references: [id])
+}
+
+enum ValidationStatus {
+  APPROVED
+  REJECTED
+}
+
+model DatasetMetadata {
+  id BigInt @id @default(autoincrement())
+
+  datasetId BigInt @unique
+
+  tujuanPengumpulan String?
+
+  metodePengumpulan String?
+
+  frekuensi String?
+
+  penanggungJawab String?
+
+  kontak String?
+
+  dataset Dataset @relation(fields: [datasetId], references: [id])
+}
+
+model DatasetFile {
+  id BigInt @id @default(autoincrement())
+
+  datasetId BigInt
+
+  namaFile String
+
+  filePath String
+
+  mimeType String?
+
+  fileSize BigInt?
+
+  dataset Dataset @relation(fields: [datasetId], references: [id])
+}
